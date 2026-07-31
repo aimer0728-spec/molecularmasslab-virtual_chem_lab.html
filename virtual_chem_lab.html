@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Chemistry Lab - Ideal Gas Law</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+        body { font-family: 'Noto Sans KR', sans-serif; }
+        
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.5); box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1); }
+        .step-item.active { background-color: #EFF6FF; border-left: 4px solid #3B82F6; font-weight: bold; color: #1E3A8A; }
+        .step-item.completed { color: #10B981; }
+        
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .clickable { cursor: pointer; transition: transform 0.1s; }
+        .clickable:active { transform: scale(0.95); }
+
+        /* Equipment Styles */
+        .equipment-container { width: 100%; position: relative; overflow: hidden; padding-bottom: 60%; min-height: 400px; background: transparent; }
+        .equipment-area { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        
+        /* Using percentages for responsiveness */
+        .balance-base { position: absolute; bottom: 5%; left: 45%; transform: translateX(-50%); width: 35%; max-width: 220px; height: 10%; background: linear-gradient(to bottom, #475569, #334155); border-radius: 8px 8px 4px 4px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; z-index: 10; transition: all 0.3s; }
+        .balance-tray { width: 75%; height: 25%; background: linear-gradient(to bottom, #e2e8f0, #cbd5e1); border-radius: 4px 4px 0 0; margin-top: -5%; border: 1px solid #94a3b8; border-bottom: none; }
+        .balance-screen { width: 60%; height: 50%; background: #a7f3d0; border: 2px solid #1e293b; border-radius: 4px; margin-top: 2%; font-family: 'Courier New', monospace; font-size: clamp(0.7rem, 2vw, 1.2rem); font-weight: bold; display: flex; align-items: center; justify-content: flex-end; padding-right: 5%; color: #064e3b; box-shadow: inset 0 2px 4px rgba(0,0,0,0.2); }
+        
+        .canister-wrapper { position: absolute; width: 12%; max-width: 65px; z-index: 20; transition: all 0.5s ease-in-out; }
+        .canister-body { width: 100%; padding-bottom: 240%; background: linear-gradient(to right, #dc2626 0%, #ef4444 20%, #ef4444 80%, #dc2626 100%); border-radius: 25px 25px 5px 5px; border: 1px solid #991b1b; display: flex; flex-direction: column; align-items: center; box-shadow: -3px 0 10px rgba(0,0,0,0.2) inset; position: relative; }
+        .canister-label { position: absolute; top: 25%; width: 80%; padding-bottom: 120%; left: 10%; background: white; border-radius: 2px; display: flex; align-items: center; justify-content: center; font-size: clamp(0.4rem, 1.5vw, 0.6rem); font-weight: bold; text-align: center; color: #dc2626; border: 1px solid #fca5a5; }
+        .canister-label span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%; line-height: 1.2; }
+        .canister-cap-base { width: 60%; padding-bottom: 20%; background: silver; margin-top: -20%; border-radius: 3px 3px 0 0; border: 1px solid #94a3b8; }
+        .canister-nozzle { width: 15%; padding-bottom: 30%; background: #cbd5e1; margin-top: -30%; border-radius: 2px; border: 1px solid #94a3b8; position: relative; }
+
+        /* Stand */
+        .stand-base { position: absolute; right: 8%; bottom: 18%; width: 25%; max-width: 150px; height: 3%; background: #1e293b; border-radius: 4px; z-index: 5; }
+        .stand-pole { position: absolute; right: 20%; bottom: 21%; width: 2%; max-width: 12px; height: 50%; background: linear-gradient(to right, #94a3b8, #cbd5e1); z-index: 5; }
+        .stand-clamp { position: absolute; right: 15%; bottom: 45%; width: 10%; max-width: 50px; height: 4%; background: #ef4444; border-radius: 4px; z-index: 16; display: flex; justify-content: center; align-items: center; }
+
+        /* Horizontal Syringe */
+        .syringe-wrapper { position: absolute; right: 2%; bottom: 42.5%; width: 35%; max-width: 250px; height: 8%; z-index: 15; }
+        .syringe-barrel { position: absolute; top: 50%; left: 8%; transform: translateY(-50%); width: 75%; height: 80%; background: rgba(255,255,255,0.7); border: 2px solid #cbd5e1; border-radius: 3px; border-left: none; }
+        .syringe-graduations { position: absolute; bottom: 0; left: 0; right: 0; height: 25%; border-top: 1px solid #94a3b8; display: flex; flex-direction: row; justify-content: space-between; padding: 0 2%; align-items: flex-start; }
+        .grad-mark { width: 1px; height: 60%; background: #64748b; margin-top: 5%; }
+        .grad-mark.major { height: 100%; margin-top: 0; }
+        .syringe-tip { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 8%; height: 20%; background: rgba(255,255,255,0.8); border: 2px solid #cbd5e1; border-right: none; }
+        
+        /* Plunger adjustments for "going all the way down" */
+        .syringe-plunger { position: absolute; top: 50%; transform: translateY(-50%); height: 70%; background: rgba(148, 163, 184, 0.5); border: 1px solid #94a3b8; border-left: 4px solid #1e293b; transition: width 0.8s ease-in-out, right 0.8s ease-in-out; border-radius: 2px; }
+        .syringe-handle { position: absolute; right: -5%; top: 50%; transform: translateY(-50%); width: 5%; height: 140%; background: #64748b; border-radius: 5px; border: 1px solid #475569; }
+
+        /* SVG Tube */
+        .tube-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 12; }
+        /* Tube always visible — dashed orange before connect, solid thick orange after */
+        .tube-path { fill: none; stroke: #d97706; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 10, 7; pointer-events: auto; }
+        .tube-path.connected { stroke: #ea580c; stroke-dasharray: none; stroke-width: 10; filter: drop-shadow(0 0 4px rgba(234,88,12,0.6)); }
+        /* Tube outer (thicker, darker) and inner (lighter) for realistic hose look */
+        .tube-path-outer { fill: none; stroke: #92400e; stroke-width: 12; stroke-linecap: round; stroke-dasharray: none; }
+        .tube-path-inner { fill: none; stroke: #fbbf24; stroke-width: 5; stroke-linecap: round; stroke-dasharray: none; }
+        .tube-path-outer.dashed { stroke-dasharray: 14, 9; }
+        .tube-path-inner.dashed { stroke-dasharray: 14, 9; }
+
+        .thermometer { position: absolute; top: 5%; right: 5%; width: 6%; max-width: 40px; height: 30%; background: white; border: 2px solid #cbd5e1; border-radius: 15px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 2%; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); z-index: 10; }
+        .thermometer-glass { width: 25%; height: 75%; background: #f1f5f9; border-radius: 4px; position: relative; margin-bottom: -15%; z-index: 2; border: 1px solid #e2e8f0; }
+        .thermometer-fluid { position: absolute; bottom: 0; left: 0; width: 100%; background: #ef4444; border-radius: 4px; transition: height 1s ease; }
+        .thermometer-bulb { width: 70%; padding-bottom: 70%; background: #ef4444; border-radius: 50%; z-index: 1; box-shadow: inset -2px -2px 4px rgba(0,0,0,0.2); }
+        .therm-mark { width: 100%; height: 1px; background: #94a3b8; }
+        
+        .pulse-border { animation: pulseBorder 1.5s infinite; }
+        @keyframes pulseBorder { 0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col overflow-x-hidden">
+    <div id="root" class="flex-1 flex flex-col min-h-0"></div>
+    <script type="text/babel">
+        const { useState, useEffect, useLayoutEffect, useRef } = React;
+
+        const App = () => {
+            const [step, setStep] = useState(0);
+            const [gogglesOn, setGogglesOn] = useState(false);
+            const [glovesOn, setGlovesOn] = useState(false);
+            const [studentClass, setStudentClass] = useState('');
+            const [studentName, setStudentName] = useState('');
+
+            const [labConditions, setLabConditions] = useState({ t: 22.5, P: 1.00 });
+            const [w1, setW1] = useState(null);
+            const [w2, setW2] = useState(null);
+            const [volume, setVolume] = useState(null);
+
+            const [thermometerRead, setThermometerRead] = useState(false);
+            const [barometerRead, setBarometerRead] = useState(false);
+            const [canisterOnBalance, setCanisterOnBalance] = useState(false);
+            const [airPushed, setAirPushed] = useState(false);
+            const [tubeConnected, setTubeConnected] = useState(false);
+            const [gasInjected, setGasInjected] = useState(false);
+            const [secondWeighingDone, setSecondWeighingDone] = useState(false);
+            
+            const [studentM, setStudentM] = useState('');
+            const [submitted, setSubmitted] = useState(false);
+
+            const R = 0.082;
+            const trueW1 = 125.48;
+            const injectedGasMass = 0.16; 
+            const trueW2 = parseFloat((trueW1 - injectedGasMass).toFixed(2)); // exactly 125.32
+            const injectedVolume = 65;
+            const isSafe = gogglesOn && glovesOn;
+            const infoFilled = studentClass.trim() !== '' && studentName.trim() !== '';
+            const canStart = isSafe && infoFilled;
+
+            useEffect(() => { if (canStart && step === 0) setStep(1); }, [canStart, step]);
+
+            // Paste the Google Apps Script Web App URL here to log submissions to a Google Sheet.
+            const SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxrbrvNXihvT4UP0u5Feoo3Qby1RheXp-RbId46zHF36WQ_ZNcykkoV_JuCWAsNzBXVhg/exec';
+
+            const submitToSheet = (payload) => {
+                if (!SHEET_WEBHOOK_URL || SHEET_WEBHOOK_URL === 'YOUR_APPS_SCRIPT_WEB_APP_URL') return;
+                fetch(SHEET_WEBHOOK_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                }).catch(() => {});
+            };
+
+            // Tube endpoints are measured directly from the rendered canister nozzle and
+            // syringe tip DOM nodes so the hose always plugs in exactly, at any screen size.
+            const equipmentRef = useRef(null);
+            const nozzleRef = useRef(null);
+            const syringeTipRef = useRef(null);
+            const [tubeCoords, setTubeCoords] = useState(null);
+
+            useLayoutEffect(() => {
+                const measure = () => {
+                    const containerEl = equipmentRef.current;
+                    const nozzleEl = nozzleRef.current;
+                    const tipEl = syringeTipRef.current;
+                    if (!containerEl || !nozzleEl || !tipEl) return;
+                    const c = containerEl.getBoundingClientRect();
+                    const n = nozzleEl.getBoundingClientRect();
+                    const s = tipEl.getBoundingClientRect();
+                    if (!c.width || !c.height) return;
+                    setTubeCoords({
+                        x1: ((n.left + n.width / 2) - c.left) / c.width * 100,
+                        y1: (n.top - c.top) / c.height * 100,
+                        x2: (s.left - c.left) / c.width * 100,
+                        y2: ((s.top + s.height / 2) - c.top) / c.height * 100,
+                    });
+                };
+                measure();
+                // Re-measure after the canister's position transition (0.5s) settles.
+                const settleTimer = setTimeout(measure, 550);
+                window.addEventListener('resize', measure);
+                return () => { clearTimeout(settleTimer); window.removeEventListener('resize', measure); };
+            }, [step, canisterOnBalance, secondWeighingDone]);
+
+            const buildTubePath = (c) => {
+                if (!c) return '';
+                const { x1, y1, x2, y2 } = c;
+                const midX = (x1 + x2) / 2;
+                const archHeight = Math.min(Math.max(Math.abs(x2 - x1) * 0.35, 8), 24);
+                const peakY = Math.min(y1, y2) - archHeight;
+                const c1x = x1 + (midX - x1) * 0.35;
+                const c2x = x2 - (x2 - midX) * 0.35;
+                return `M ${x1} ${y1} C ${c1x} ${peakY}, ${c2x} ${peakY}, ${x2} ${y2}`;
+            };
+
+            const checkAnswer = () => {
+                if (!w2 || submitted) return;
+                const w = w1 - w2;
+                const T_kelvin = labConditions.t + 273.15;
+                const V_liter = volume / 1000;
+                const correctM = (w * R * T_kelvin) / (labConditions.P * V_liter);
+
+                const studentVal = parseFloat(studentM);
+                const isCorrect = Math.abs(studentVal - correctM) <= 0.05;
+
+                submitToSheet({
+                    timestamp: new Date().toISOString(),
+                    class: studentClass,
+                    name: studentName,
+                    t: labConditions.t,
+                    P: labConditions.P,
+                    w1, w2,
+                    volume,
+                    studentAnswer: studentVal,
+                    correctAnswer: parseFloat(correctM.toFixed(2)),
+                    isCorrect,
+                });
+
+                setSubmitted(true);
+            };
+
+            const resetLab = () => {
+                setStep(0); setGogglesOn(false); setGlovesOn(false);
+                setThermometerRead(false); setBarometerRead(false); setCanisterOnBalance(false);
+                setAirPushed(false); setTubeConnected(false);
+                setGasInjected(false); setSecondWeighingDone(false);
+                setW1(null); setW2(null); setVolume(null); setStudentM(''); setSubmitted(false);
+                setStudentClass(''); setStudentName('');
+            };
+
+            const renderInteractiveArea = () => {
+                // Responsive positioning for Canister
+                // step 6 is now the final weighing step
+                const canisterPos = (step === 2 && canisterOnBalance) || (step === 6 && secondWeighingDone) 
+                                    ? { bottom: '15%', left: '45%', transform: 'translateX(-50%)' } 
+                                    : (step >= 3 && step <= 5) 
+                                        ? { bottom: '28%', left: '4%' }
+                                        : { bottom: '28%', left: '4%' };
+                
+                const balanceReading = (step === 2 && canisterOnBalance) ? w1 : 
+                                       (step === 6 && secondWeighingDone) ? w2 : '0.00';
+
+                // Syringe Plunger Logic
+                let plungerRight = '17%'; let plungerWidth = '80%';
+                if (airPushed) { plungerRight = '90%'; plungerWidth = '5%'; }
+                if (gasInjected) { plungerRight = '30%'; plungerWidth = '65%'; }
+
+                return (
+                    <div className="equipment-area fade-in">
+                        {/* Thermometer — top right */}
+                        <div
+                            className={`thermometer ${step === 1 && !thermometerRead ? 'clickable ring-4 ring-blue-400 pulse-border' : ''}`}
+                            onClick={() => { if(step===1&&isSafe) setThermometerRead(true); }}
+                            title="온도계 클릭"
+                        >
+                            <div className="absolute right-[110%] top-0 text-[10px] sm:text-xs font-bold text-slate-700 bg-white px-2 py-1 rounded shadow-md border border-slate-200 whitespace-nowrap">
+                                {thermometerRead ? `${labConditions.t} °C` : '클릭'}
+                            </div>
+                            <div className="absolute left-[20%] top-[10%] bottom-[20%] flex flex-col justify-between w-[20%]">
+                                {[...Array(6)].map((_, i) => <div key={i} className="therm-mark"></div>)}
+                            </div>
+                            <div className="thermometer-glass">
+                                <div className="thermometer-fluid" style={{ height: thermometerRead ? '60%' : '20%' }}></div>
+                            </div>
+                            <div className="thermometer-bulb"></div>
+                        </div>
+
+                        {/* Barometer — top left, only visible in step 1 */}
+                        <div
+                            className={`absolute top-5% left-[5%] z-10 flex flex-col items-center gap-1 ${step === 1 && !barometerRead ? 'clickable pulse-border rounded-xl ring-2 ring-blue-400' : ''}`}
+                            style={{ top: '5%' }}
+                            onClick={() => { if(step===1&&isSafe) setBarometerRead(true); }}
+                            title="기압계 클릭"
+                        >
+                            {/* Barometer body: round gauge */}
+                            <div className="relative" style={{ width: 54, height: 54 }}>
+                                <svg viewBox="0 0 54 54" width="54" height="54">
+                                    {/* Outer ring */}
+                                    <circle cx="27" cy="27" r="25" fill="#f8fafc" stroke="#94a3b8" strokeWidth="2"/>
+                                    {/* Gauge arc background */}
+                                    <path d="M 7 35 A 21 21 0 1 1 47 35" fill="none" stroke="#e2e8f0" strokeWidth="5" strokeLinecap="round"/>
+                                    {/* Gauge arc fill */}
+                                    <path d="M 7 35 A 21 21 0 1 1 47 35" fill="none" stroke={barometerRead ? '#3b82f6' : '#cbd5e1'} strokeWidth="5" strokeLinecap="round"
+                                        strokeDasharray={barometerRead ? '80 100' : '0 100'}
+                                        style={{ transition: 'stroke-dasharray 1s ease' }}
+                                    />
+                                    {/* Needle */}
+                                    <line
+                                        x1="27" y1="27"
+                                        x2={barometerRead ? '27' : '14'}
+                                        y2={barometerRead ? '9' : '20'}
+                                        stroke="#ef4444" strokeWidth="2" strokeLinecap="round"
+                                        style={{ transition: 'all 1s ease', transformOrigin: '27px 27px' }}
+                                    />
+                                    <circle cx="27" cy="27" r="2.5" fill="#475569"/>
+                                    {/* Label */}
+                                    <text x="27" y="45" textAnchor="middle" fontSize="7" fill="#64748b" fontWeight="bold">atm</text>
+                                </svg>
+                            </div>
+                            <div className="text-[10px] sm:text-xs font-bold bg-white border border-slate-200 rounded px-2 py-0.5 shadow text-slate-700 whitespace-nowrap">
+                                {barometerRead ? `${labConditions.P} atm` : '클릭'}
+                            </div>
+                            <div className="text-[9px] text-slate-500 font-medium">기압계</div>
+                        </div>
+
+                        {/* Balance */}
+                        <div className={`balance-base ${step === 2 && !canisterOnBalance ? 'pulse-border ring-2 ring-blue-400' : ''}`}>
+                            <div className="balance-tray"></div>
+                            <div className="balance-screen">
+                                {balanceReading} <span className="text-[10px] sm:text-sm ml-1 text-emerald-800">g</span>
+                            </div>
+                        </div>
+
+                        {/* Canister — step 6 is final weighing */}
+                        <div 
+                            className={`canister-wrapper ${ (step === 2 && !canisterOnBalance) || (step === 6 && !secondWeighingDone) ? 'clickable pulse-border rounded-full ring-2 ring-blue-400' : ''}`} 
+                            style={canisterPos}
+                            onClick={() => {
+                                if(!isSafe) return;
+                                if(step === 2 && !canisterOnBalance) { setCanisterOnBalance(true); setW1(trueW1); }
+                                else if(step === 6 && !secondWeighingDone) { setCanisterOnBalance(true); setW2(trueW2); setSecondWeighingDone(true); }
+                            }}
+                        >
+                            <div className="w-full flex flex-col items-center">
+                                <div className="canister-nozzle" id="nozzle" ref={nozzleRef}></div>
+                                <div className="canister-cap-base"></div>
+                                <div className="canister-body">
+                                    <div className="canister-label"><span>GAS</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Horizontal Syringe with Stand */}
+                        {(step >= 2) && (
+                            <>
+                                <div className="stand-base"></div>
+                                <div className="stand-pole"></div>
+                                <div className="stand-clamp"></div>
+                                
+                                <div className={`syringe-wrapper ${step === 3 && !airPushed ? 'clickable pulse-border rounded-lg ring-2 ring-blue-400' : ''}`} onClick={() => { if(step===3&&isSafe&&!airPushed) setAirPushed(true); }}>
+                                    <div className="absolute top-[-30%] left-1/2 -translate-x-1/2 w-[40%] min-w-[50px] text-center text-[10px] sm:text-xs font-bold text-slate-600 bg-white/90 rounded border border-slate-200 shadow-sm z-10">
+                                        {volume ? `${volume}mL` : airPushed ? '0mL' : '100mL'}
+                                    </div>
+                                    <div className="syringe-tip" ref={syringeTipRef}></div>
+                                    <div className="syringe-barrel">
+                                        <div className="syringe-graduations">
+                                            {[...Array(11)].map((_, i) => <div key={i} className={`grad-mark ${i % 5 === 0 ? 'major' : ''}`}></div>)}
+                                        </div>
+                                    </div>
+                                    <div className="syringe-plunger" style={{ right: plungerRight, width: plungerWidth }}>
+                                        <div className="syringe-handle"></div>
+                                    </div>
+                                </div>
+                            </>
+                        )}
+                        
+                        {/* Connecting Tube — visible only from "관 연결 및 밀봉" through "가스 주입" (steps 4–5). Disconnected before the final weighing step. Path is computed from the actual nozzle/tip DOM positions (see tubeCoords) so it always plugs in exactly. */}
+                        {(step >= 4 && step <= 5) && (
+                            <>
+                                <svg
+                                    className="tube-svg pointer-events-none"
+                                    viewBox="0 0 100 100"
+                                    preserveAspectRatio="none"
+                                >
+                                    {/* Outer hose (dark brown border) */}
+                                    <path
+                                        className={`tube-path-outer ${step < 4 || !tubeConnected ? 'dashed' : ''}`}
+                                        d={buildTubePath(tubeCoords)}
+                                        vectorEffect="non-scaling-stroke"
+                                    />
+                                    {/* Inner hose (golden/yellow highlight) */}
+                                    <path
+                                        className={`tube-path-inner ${step < 4 || !tubeConnected ? 'dashed' : ''}`}
+                                        d={buildTubePath(tubeCoords)}
+                                        vectorEffect="non-scaling-stroke"
+                                    />
+                                </svg>
+                                {!tubeConnected && step === 4 && (
+                                    <div className="absolute top-[25%] left-[50%] transform -translate-x-1/2 z-40">
+                                        <button onClick={() => { if(step===4&&isSafe) setTubeConnected(true); }} className="bg-yellow-400 text-yellow-900 px-4 py-2 sm:px-6 sm:py-3 rounded-full font-bold shadow-xl animate-bounce hover:bg-yellow-500 border-2 border-white flex items-center text-sm sm:text-base whitespace-nowrap">
+                                            <i className="fa-solid fa-link mr-2"></i> 관 연결 및 밀봉하기
+                                        </button>
+                                    </div>
+                                )}
+                            </>
+                        )}
+                        
+                        {/* Gas Inject Button */}
+                        {step === 5 && tubeConnected && !gasInjected && (
+                            <button onClick={() => { if(step===5&&isSafe) { setGasInjected(true); setVolume(injectedVolume); setCanisterOnBalance(false); } }} className="absolute top-[25%] left-[50%] transform -translate-x-1/2 bg-blue-600 text-white px-4 py-2 sm:px-6 sm:py-3 rounded-xl font-bold shadow-xl animate-pulse hover:bg-blue-700 z-40 border-2 border-white flex items-center text-sm sm:text-base whitespace-nowrap">
+                                <i className="fa-solid fa-wind mr-2"></i> 기체 주입하기
+                            </button>
+                        )}
+                    </div>
+                );
+            };
+
+            const stepNames = ["안전장구 착용", "실험실 환경 측정", "초기 질량 측정", "주사기 공기 빼기", "관 연결 및 밀봉", "가스 주입", "최종 질량 측정", "분자량 계산 및 제출"];
+
+            return (
+                <div className="flex flex-col h-screen">
+                    <header className="bg-blue-600 text-white shadow-md py-3 px-4 sm:py-4 sm:px-6 flex justify-between items-center z-30 shrink-0">
+                        <div className="flex items-center">
+                            <i className="fa-solid fa-flask text-yellow-300 mr-2 text-xl sm:text-2xl"></i>
+                            <div>
+                                <h1 className="text-base sm:text-2xl font-bold">분자량 측정 가상실험</h1>
+                                <p className="text-blue-100 text-[10px] sm:text-sm mt-0.5 hidden sm:block">이상기체 상태방정식을 활용한 미지 기체의 분자량 구하기</p>
+                            </div>
+                        </div>
+                        <button onClick={resetLab} className="bg-slate-100 hover:bg-slate-200 text-blue-800 px-2 py-1 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors shadow-sm whitespace-nowrap">
+                            <i className="fa-solid fa-rotate-right mr-1 sm:mr-2"></i>초기화
+                        </button>
+                    </header>
+
+                    <div id="safetyPanel" className={`bg-yellow-100 border-b-4 border-yellow-400 p-3 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm z-20 transition-all duration-500 shrink-0 ${canStart ? 'hidden' : ''}`}>
+                        <div className="flex items-center text-yellow-800">
+                            <i className="fa-solid fa-triangle-exclamation text-xl sm:text-2xl mr-3"></i>
+                            <div>
+                                <p className="font-bold text-sm sm:text-base">안전 수칙 준수</p>
+                                <p className="text-xs sm:text-sm">반, 이름을 입력하고 보안경과 장갑을 착용해주세요.</p>
+                            </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <input type="text" value={studentClass} onChange={e => setStudentClass(e.target.value)} placeholder="반" className="w-16 sm:w-20 px-2 py-1.5 sm:py-2 border-2 border-slate-300 rounded-lg text-xs sm:text-sm outline-none focus:border-blue-400" />
+                            <input type="text" value={studentName} onChange={e => setStudentName(e.target.value)} placeholder="이름" className="w-20 sm:w-28 px-2 py-1.5 sm:py-2 border-2 border-slate-300 rounded-lg text-xs sm:text-sm outline-none focus:border-blue-400" />
+                            <button onClick={() => setGogglesOn(true)} className={`border-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg font-medium transition-colors flex items-center shadow-sm text-xs sm:text-sm ${gogglesOn ? 'bg-blue-100 border-blue-400 text-blue-700' : 'bg-white border-slate-300'}`}><i className={`fa-solid fa-glasses mr-2 ${gogglesOn ? 'text-blue-500' : 'text-slate-400'}`}></i>보안경</button>
+                            <button onClick={() => setGlovesOn(true)} className={`border-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg font-medium transition-colors flex items-center shadow-sm text-xs sm:text-sm ${glovesOn ? 'bg-blue-100 border-blue-400 text-blue-700' : 'bg-white border-slate-300'}`}><i className={`fa-solid fa-hand-dots mr-2 ${glovesOn ? 'text-blue-500' : 'text-slate-400'}`}></i>장갑</button>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col lg:flex-row flex-1 overflow-hidden relative min-h-0">
+                        {/* Sidebar */}
+                        <aside className="w-full lg:w-64 bg-white shadow-lg z-10 flex lg:flex-col border-b lg:border-r border-slate-200 shrink-0 lg:overflow-y-auto overflow-x-auto">
+                            <ul className="flex lg:flex-col lg:flex-1 w-max lg:w-full py-2 lg:py-0 px-2 lg:px-0">
+                                {stepNames.map((name, i) => (
+                                    <li key={i} className={`step-item p-2 lg:p-4 text-xs lg:text-sm border-r lg:border-r-0 lg:border-b border-slate-100 flex items-center whitespace-nowrap ${step === i ? 'active bg-blue-50' : ''} ${step > i ? 'completed text-emerald-600 font-medium' : 'text-slate-600'}`}>
+                                        <span className={`inline-block w-5 h-5 lg:w-6 lg:h-6 rounded-full text-center leading-5 lg:leading-6 mr-2 text-[10px] lg:text-xs font-bold ${step === i ? 'bg-blue-500 text-white' : (step > i ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-200 text-slate-500')}`}>
+                                            {step > i ? <i className="fa-solid fa-check"></i> : i + 1}
+                                        </span>
+                                        {name}
+                                    </li>
+                                ))}
+                            </ul>
+                            
+                            <div className="hidden lg:block p-4 bg-slate-50 border-t border-slate-200 shrink-0">
+                                <h4 className="font-bold text-xs text-slate-500 mb-2 uppercase">측정 데이터 요약</h4>
+                                <div className="space-y-1 text-sm font-mono bg-white p-3 rounded border border-slate-200 shadow-inner">
+                                    <div className="flex justify-between"><span className="text-slate-500">t:</span> <span className="font-bold">{thermometerRead ? labConditions.t : '--'} °C</span></div>
+                                    <div className="flex justify-between"><span className="text-slate-500">P:</span> <span className="font-bold">{barometerRead ? labConditions.P : '--'} atm</span></div>
+                                    <div className="flex justify-between"><span className="text-slate-500">w1:</span> <span className="font-bold">{w1 ? w1 : '--'} g</span></div>
+                                    <div className="flex justify-between"><span className="text-slate-500">V:</span> <span className="font-bold text-blue-600">{volume ? volume : '--'} mL</span></div>
+                                    <div className="flex justify-between"><span className="text-slate-500">w2:</span> <span className="font-bold">{w2 ? w2 : '--'} g</span></div>
+                                </div>
+                            </div>
+                        </aside>
+
+                        {/* Main Stage */}
+                        <main className="flex-1 p-2 sm:p-6 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] bg-slate-100 relative overflow-y-auto min-h-0">
+                            {!canStart && step === 0 && (
+                                <div className="absolute inset-0 bg-slate-900/10 backdrop-blur-[2px] z-20 flex items-center justify-center">
+                                    <div className="bg-white p-4 sm:p-6 rounded-xl shadow-xl border-2 border-yellow-400 text-center mx-4">
+                                        <i className="fa-solid fa-lock text-3xl sm:text-4xl text-yellow-500 mb-2 sm:mb-3"></i>
+                                        <p className="font-bold text-slate-700 text-base sm:text-lg">실험대가 잠겨있습니다.</p>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="glass-panel min-h-full rounded-xl sm:rounded-2xl flex flex-col overflow-hidden max-w-5xl mx-auto shadow-sm sm:shadow-lg">
+                                <div className="p-4 sm:p-6 bg-slate-50 border-b border-slate-200 flex flex-col md:flex-row justify-between gap-3">
+                                    <div className="text-slate-700 font-medium text-sm sm:text-base">
+                                        {step === 0 && "반과 이름을 입력하고 안전 장구를 착용하여 실험 준비를 완료하세요."}
+                                        {step === 1 && "온도계(우측)와 기압계(좌측)를 각각 클릭하여 온도와 압력을 측정하세요."}
+                                        {step === 2 && "가스통을 클릭하여 저울에 올리고 초기 질량(w1)을 측정하세요."}
+                                        {step === 3 && "스탠드에 고정된 주사기를 클릭하여 공기를 완전히 밀어내 0mL로 맞추세요."}
+                                        {step === 4 && "화면 중앙의 노란 버튼을 눌러 실리콘 관을 연결하고 테플론 테이프로 밀봉하세요."}
+                                        {step === 5 && "'기체 주입하기' 버튼을 눌러 주사기에 가스를 포집하고 부피(V)를 기록하세요."}
+                                        {step === 6 && "가스통을 다시 저울에 올려 최종 질량(w2)을 측정하세요."}
+                                        {step === 7 && "측정한 값을 이용하여 분자량(M)을 계산하고 제출하세요."}
+                                    </div>
+                                    <div className="shrink-0 flex items-center">
+                                        {step === 1 && thermometerRead && barometerRead && <button onClick={()=>setStep(2)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 sm:px-6 sm:py-2 rounded-lg font-bold text-sm sm:text-base">다음 <i className="fa-solid fa-arrow-right ml-1"></i></button>}
+                                        {step === 2 && canisterOnBalance && <button onClick={()=>setStep(3)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 sm:px-6 sm:py-2 rounded-lg font-bold text-sm sm:text-base">다음 <i className="fa-solid fa-arrow-right ml-1"></i></button>}
+                                        {step === 3 && airPushed && <button onClick={()=>setStep(4)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 sm:px-6 sm:py-2 rounded-lg font-bold text-sm sm:text-base">다음 <i className="fa-solid fa-arrow-right ml-1"></i></button>}
+                                        {step === 4 && tubeConnected && <button onClick={()=>setStep(5)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 sm:px-6 sm:py-2 rounded-lg font-bold text-sm sm:text-base">다음 <i className="fa-solid fa-arrow-right ml-1"></i></button>}
+                                        {step === 5 && gasInjected && <button onClick={()=>setStep(6)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 sm:px-6 sm:py-2 rounded-lg font-bold text-sm sm:text-base">다음 <i className="fa-solid fa-arrow-right ml-1"></i></button>}
+                                        {step === 6 && secondWeighingDone && <button onClick={()=>setStep(7)} className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 sm:px-6 sm:py-2 rounded-lg font-bold text-sm sm:text-base">계산하기 <i className="fa-solid fa-calculator ml-1"></i></button>}
+                                    </div>
+                                </div>
+
+                                <div className="flex-1 p-2 sm:p-6 relative flex flex-col items-center justify-center bg-[url('https://www.transparenttextures.com/patterns/clean-gray-paper.png')] bg-white min-h-[400px]">
+                                    {step === 7 ? (
+                                        <div className="w-full max-w-2xl bg-white p-4 sm:p-8 rounded-xl shadow border border-slate-200 fade-in">
+                                            <h3 className="text-lg sm:text-2xl font-bold text-slate-800 mb-1 border-b pb-2 sm:pb-4"><i className="fa-solid fa-calculator text-blue-500 mr-2"></i>분자량(M) 최종 계산 제출</h3>
+                                            <p className="text-xs sm:text-sm text-slate-500 mb-3 sm:mb-4">제출자: {studentClass}반 {studentName}</p>
+
+                                            {/* Measured data — raw values only, no unit conversions */}
+                                            <div className="bg-slate-50 rounded-xl border border-slate-200 overflow-hidden mb-4 sm:mb-6">
+                                                <table className="w-full text-xs sm:text-sm">
+                                                    <thead className="bg-blue-600 text-white">
+                                                        <tr>
+                                                            <th className="px-4 py-2 text-left">측정 항목</th>
+                                                            <th className="px-4 py-2 text-left">기호</th>
+                                                            <th className="px-4 py-2 text-right">측정값</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <tr className="border-b border-slate-100">
+                                                            <td className="px-4 py-2 text-slate-600">온도</td>
+                                                            <td className="px-4 py-2 font-mono text-slate-700">t</td>
+                                                            <td className="px-4 py-2 text-right font-bold font-mono">{labConditions.t} °C</td>
+                                                        </tr>
+                                                        <tr className="border-b border-slate-100 bg-slate-50">
+                                                            <td className="px-4 py-2 text-slate-600">압력</td>
+                                                            <td className="px-4 py-2 font-mono text-slate-700">P</td>
+                                                            <td className="px-4 py-2 text-right font-bold font-mono">{labConditions.P} atm</td>
+                                                        </tr>
+                                                        <tr className="border-b border-slate-100">
+                                                            <td className="px-4 py-2 text-slate-600">초기 질량</td>
+                                                            <td className="px-4 py-2 font-mono text-slate-700">w₁</td>
+                                                            <td className="px-4 py-2 text-right font-bold font-mono">{w1} g</td>
+                                                        </tr>
+                                                        <tr className="border-b border-slate-100 bg-slate-50">
+                                                            <td className="px-4 py-2 text-slate-600">최종 질량</td>
+                                                            <td className="px-4 py-2 font-mono text-slate-700">w₂</td>
+                                                            <td className="px-4 py-2 text-right font-bold font-mono">{w2} g</td>
+                                                        </tr>
+                                                        <tr className="border-b border-slate-100">
+                                                            <td className="px-4 py-2 text-slate-600">포집된 부피</td>
+                                                            <td className="px-4 py-2 font-mono text-slate-700">V</td>
+                                                            <td className="px-4 py-2 text-right font-bold font-mono">{volume} mL</td>
+                                                        </tr>
+                                                        <tr className="bg-blue-50">
+                                                            <td className="px-4 py-2 text-slate-600">기체 상수</td>
+                                                            <td className="px-4 py-2 font-mono text-slate-700">R</td>
+                                                            <td className="px-4 py-2 text-right font-bold font-mono">0.082 atm·L/(mol·K)</td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+
+                                            <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 mb-4 text-xs sm:text-sm text-amber-800">
+                                                <p className="font-bold"><i className="fa-solid fa-lightbulb mr-1"></i> 공식: PV = nRT &nbsp;→&nbsp; <strong>M = w × R × T / (P × V)</strong></p>
+                                            </div>
+
+                                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
+                                                <div className="relative flex-1">
+                                                    <i className="fa-solid fa-weight-scale absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                                    <input type="number" value={studentM} disabled={submitted} onChange={e => setStudentM(e.target.value)} className="w-full pl-10 sm:pl-12 pr-4 py-2 sm:py-3 border-2 border-slate-300 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none text-base sm:text-lg font-bold disabled:bg-slate-100 disabled:text-slate-400" placeholder="계산된 분자량 (g/mol)" />
+                                                </div>
+                                                <button onClick={checkAnswer} disabled={submitted} className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 sm:px-8 py-2 sm:py-3 rounded-xl font-bold shadow transition-transform transform hover:-translate-y-1 disabled:bg-slate-300 disabled:hover:-translate-y-0 disabled:cursor-not-allowed">{submitted ? '제출 완료' : '결과 제출'}</button>
+                                            </div>
+                                            {submitted && (
+                                                <div className="mt-4 sm:mt-6 p-3 sm:p-4 rounded-xl flex items-center font-bold text-sm sm:text-lg border bg-blue-50 text-blue-700 border-blue-200">
+                                                    <i className="fa-solid fa-circle-check text-blue-500 text-xl sm:text-2xl mr-2 sm:mr-3"></i>
+                                                    제출이 완료되었습니다. 결과는 선생님이 확인합니다.
+                                                </div>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <div ref={equipmentRef} className="w-full max-w-4xl border-2 border-slate-200 rounded-xl shadow-inner bg-slate-50/50 equipment-container">
+                                            {renderInteractiveArea()}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </main>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
